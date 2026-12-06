@@ -1,20 +1,52 @@
 version: 2.1
 
-jobs:
-  test:
+executors:
+  python-executor:
     docker:
       - image: cimg/python:3.11
+
+jobs:
+  test:
+    executor: python-executor
     steps:
       - checkout
+      - restore_cache:
+          keys:
+            - pip-cache-v1-{{ checksum "requirements.txt" }}
+            - pip-cache-v1-
       - run:
           name: Install dependencies
-          command: pip install -r requirements.txt
+          command: pip install --cache-dir=~/.cache/pip -r requirements.txt
+      - save_cache:
+          paths:
+            - ~/.cache/pip
+          key: pip-cache-v1-{{ checksum "requirements.txt" }}
       - run:
           name: Run tests
           command: pytest
 
+  lint:
+    executor: python-executor
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - pip-cache-v1-{{ checksum "requirements.txt" }}
+            - pip-cache-v1-
+      - run:
+          name: Install dependencies
+          command: pip install --cache-dir=~/.cache/pip -r requirements.txt
+      - save_cache:
+          paths:
+            - ~/.cache/pip
+          key: pip-cache-v1-{{ checksum "requirements.txt" }}
+      - run:
+          name: Check code formatting with black
+          command: black --check .
+
 workflows:
   version: 2
-  build-and-test:
+  test-and-lint:
     jobs:
       - test
+      - lint
